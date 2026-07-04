@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%238AB8FF' d='M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z'/%3E%3C/svg%3E" />
+<title>Oriyn</title>
+<style>
+/* Oriyn ‚Äî single-file share build. Source of truth: the oriyn-landing repo. */
+:root {
+  --bg-0: #060A12; --bg-1: #0B1220; --bg-2: #111B2E; --bg-glow: #0B1524;
+  --ink-hi: #F4F7FC; --ink-mid: #B7C3D6; --ink-low: #7E8CA3;
+  --accent: #8AB8FF; --star: #DDE9FF; --core: #FFFFFF;
+  --line: rgba(138,184,255,0.55); --border: rgba(255,255,255,0.08);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg-0); color: var(--ink-mid);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', system-ui, sans-serif;
+  font-size: 1.0625rem; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { color: var(--ink-hi); }
+h2 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); font-weight: 600; }
+h3 { font-size: 1.0625rem; font-weight: 600; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wordmark { font-size: .75rem; font-weight: 500; text-transform: uppercase; letter-spacing: .35em; color: var(--ink-hi); }
+.section { padding: clamp(4rem, 10vh, 7rem) 1.5rem; }
+.container { max-width: 1080px; margin: 0 auto; }
+.sectionHead { text-align: center; margin-bottom: 3rem; }
+.sectionHead p { margin-top: .5rem; color: var(--ink-mid); }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: .75rem 1.5rem; border-radius: 999px; text-decoration: none; font-weight: 500;
+  color: var(--ink-hi); transition: border-color .2s, box-shadow .2s;
+}
+.btn-ghost { border: 1px solid var(--border); }
+.btn-solid { background: rgba(138,184,255,.14); border: 1px solid rgba(138,184,255,.45); }
+.btn:hover { border-color: var(--accent); box-shadow: 0 0 24px rgba(138,184,255,.15); }
+.hidden { display: none !important; }
+
+/* Reveals: default visible; JS arms the hidden state. */
+.reveal { transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1); }
+.reveal.armed { opacity: 0; transform: translateY(12px); }
+.reveal.in-view { opacity: 1; transform: none; }
+.revealGroup .stagger {
+  transition: opacity .55s cubic-bezier(.22,1,.36,1), transform .55s cubic-bezier(.22,1,.36,1);
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+.revealGroup.armed .stagger { opacity: 0; transform: translateY(12px); }
+.revealGroup.in-view .stagger { opacity: 1; transform: none; }
+
+/* Nav */
+.nav {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 44px; padding: 1.25rem clamp(1rem, 3vw, 2rem);
+  animation: navIn .6s cubic-bezier(.22,1,.36,1) .3s both;
+}
+@keyframes navIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Hero */
+.hero { position: relative; min-height: 100svh; display: flex; align-items: center; overflow: hidden; }
+.heroGradient { position: absolute; inset: 0; background: radial-gradient(1200px 800px at 68% 46%, var(--bg-glow) 0%, var(--bg-0) 60%); }
+.heroCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.heroScrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(6,10,18,.92) 0%, rgba(6,10,18,.55) 34%, rgba(6,10,18,0) 60%);
+}
+.heroContent { position: relative; z-index: 2; width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 1.5rem; }
+.heroText { max-width: 34rem; display: grid; gap: 1.5rem; justify-items: start; }
+.headline { font-size: clamp(2rem, 5.5vw, 3.6rem); font-weight: 600; line-height: 1.12; letter-spacing: -.01em; }
+.skyLabel {
+  position: absolute; left: 68%; top: 84%; transform: translateX(-50%); z-index: 2;
+  opacity: 0; transition: opacity .8s cubic-bezier(.22,1,.36,1);
+}
+.skyLabel.visible { opacity: 1; }
+@media (min-width: 1024px) { .hero { min-height: max(100svh, 640px); } }
+@media (max-width: 1023.98px) {
+  .hero { align-items: flex-end; }
+  .heroContent { padding-bottom: 4rem; }
+  .heroGradient { background: radial-gradient(1200px 800px at 50% 30%, var(--bg-glow) 0%, var(--bg-0) 60%); }
+  .heroScrim { background: linear-gradient(180deg, rgba(6,10,18,0) 35%, rgba(6,10,18,.55) 60%, rgba(6,10,18,.94) 100%); }
+  .skyLabel { left: 50%; top: 56%; }
+}
+@media (max-width: 639.98px) { .skyLabel { display: none; } }
+
+/* Journey */
+.journeyGrid { display: grid; gap: 1rem; max-width: 1200px; margin: 0 auto; }
+@media (min-width: 600px) { .journeyGrid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+@media (min-width: 1100px) { .journeyGrid { grid-template-columns: repeat(5, 1fr); } }
+.card {
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 1.5rem; display: grid; gap: .75rem; justify-items: start;
+}
+.cardNumber { font-size: .75rem; font-weight: 500; letter-spacing: .35em; color: var(--ink-low); }
+
+/* Capabilities */
+.capList { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem 2rem; }
+@media (min-width: 600px) { .capList { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .capList { grid-template-columns: repeat(3, 1fr); } }
+.capItem { display: flex; align-items: flex-start; gap: .75rem; }
+.capMark { flex: none; display: inline-flex; margin-top: .4rem; }
+
+/* Callout */
+.calloutPanel {
+  background: var(--bg-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: clamp(2rem, 5vw, 3.5rem); display: grid; gap: 1rem; justify-items: center; text-align: center;
+}
+.calloutBody { max-width: 40rem; }
+
+/* Closing */
+.closing { display: grid; gap: 1.25rem; justify-items: center; text-align: center; }
+.privacy { font-size: .85rem; color: var(--ink-low); }
+.epigraph { margin-top: 2.5rem; font-size: .75rem; font-weight: 500; text-transform: uppercase; letter-spacing: .35em; color: var(--ink-low); }
+
+/* Footer */
+.footer { border-top: 1px solid var(--border); padding: 2rem 1.5rem; display: flex; align-items: center; justify-content: center; gap: .75rem; }
+.footerDot, .footerMade { color: var(--ink-low); }
+.footerMade { font-size: .85rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nav { animation: none; }
+  .skyLabel { transition: none; }
+  .reveal, .reveal.armed, .revealGroup .stagger, .revealGroup.armed .stagger { transition: none; transform: none; opacity: 1; }
+}
+html.reduced { scroll-behavior: auto; }
+html.reduced .nav { animation: none; }
+html.reduced .skyLabel { transition: none; }
+html.reduced .reveal, html.reduced .reveal.armed,
+html.reduced .revealGroup .stagger, html.reduced .revealGroup.armed .stagger { transition: none; transform: none; opacity: 1; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <span class="wordmark" aria-label="Oriyn">ORIYN</span>
+  <a class="btn btn-ghost hidden" data-app-link href="#">Open Oriyn</a>
+</header>
+<main>
+  <section id="hero" class="hero">
+    <div class="heroGradient" aria-hidden="true"></div>
+    <canvas class="heroCanvas" aria-hidden="true"></canvas>
+    <div class="heroScrim" aria-hidden="true"></div>
+    <span class="wordmark skyLabel" id="skyLabel" aria-hidden="true">ORIYN</span>
+    <div class="heroContent">
+      <div class="heroText" id="heroText">
+        <h1 class="headline">The right memory at the right moment changes everything.</h1>
+        <p>Oriyn quietly keeps the scattered pieces of what you know &mdash; notes, names, dates, moments &mdash; and connects them, so understanding is there when you need it.</p>
+        <a class="btn btn-ghost" href="#journey">See how it works</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="journey" class="section">
+    <div class="revealGroup" data-reveal-group>
+      <header class="sectionHead stagger" style="--i:0">
+        <h2>How understanding arrives</h2>
+        <p>Not all at once. One connection at a time.</p>
+      </header>
+      <div class="journeyGrid" id="journeyGrid"></div>
+    </div>
+  </section>
+
+  <section id="what-oriyn-does" class="section">
+    <div class="container reveal" data-reveal>
+      <header class="sectionHead">
+        <h2>What Oriyn does</h2>
+        <p>Quiet work, in the background.</p>
+      </header>
+      <ul class="capList" id="capList"></ul>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container reveal" data-reveal>
+      <div class="calloutPanel">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z" fill="#8AB8FF"/></svg>
+        <h2>Understanding is quiet.</h2>
+        <p class="calloutBody">Oriyn doesn't ask for your attention. It holds what matters and offers it back when it helps &mdash; so you can stay in the moment instead of searching.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="open-oriyn" class="section">
+    <div class="container reveal closing" data-reveal>
+      <h2>Everything you've told it, ready when you are.</h2>
+      <p>No feeds. No noise. Nothing to manage. Just what you know &mdash; kept, connected, and waiting.</p>
+      <a class="btn btn-solid hidden" data-app-link href="#">Open Oriyn</a>
+      <p class="privacy">Private by design. Your memory stays yours.</p>
+      <p class="epigraph">The pattern was always there.</p>
+    </div>
+  </section>
+</main>
+<footer class="footer">
+  <span class="wordmark" aria-label="Oriyn">ORIYN</span>
+  <span class="footerDot" aria-hidden="true">&middot;</span>
+  <span class="footerMade">Made for Paul.</span>
+</footer>
+<noscript>
+  <h1>The right memory at the right moment changes everything.</h1>
+  <p>Oriyn quietly keeps the scattered pieces of what you know &mdash; notes, names, dates, moments &mdash; and connects them, so understanding is there when you need it.</p>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  // ‚Äî‚Äî‚Äî‚Äî‚Äî Config (mirrors the repo's src/lib/constellation.js) ‚Äî‚Äî‚Äî‚Äî‚Äî
+  var ORIYN_APP_URL = ''; // set to Paul's Oriyn URL to show the buttons
+  var SKY = {
+    seed: 20260704,
+    durationMs: 9000,
+    stages: { signals: 2000, connections: 3600, structure: 5800, understanding: 7200 },
+    edgeDraw: { durationMs: 380, staggerMs: 220, sparkTip: true },
+    stars: { pxPerStar: 2600, min: 700, max: 2600 },
+    twinkle: { ampMin: 0.08, ampMax: 0.2, periodMsMin: 3000, periodMsMax: 7000 },
+    colors: { star: '#DDE9FF', core: '#FFFFFF' },
+    dprCap: 2,
+    layers: [
+      { k: 0.10, share: 0.55, size: [0.4, 1.0], alpha: [0.18, 0.45] },
+      { k: 0.24, share: 0.30, size: [0.8, 1.6], alpha: [0.35, 0.70] },
+      { k: 0.42, share: 0.15, size: [1.4, 2.6], alpha: [0.50, 0.95] }
+    ],
+    constellationK: 0.6,
+    tints: [['#DDE9FF', 0.68], ['#FFFFFF', 0.15], ['#CFE0FF', 0.12], ['#FFE9D2', 0.05]],
+    crossShare: 0.03,
+    meteor: { firstMs: 15000, gapMinMs: 25000, gapMaxMs: 45000, durMs: 1400 }
+  };
+  var CONSTELLATION = [
+    { id: 'A', x: 0.50, y: 0.06, r: 2.2 },
+    { id: 'B', x: 0.30, y: 0.24, r: 3.0 },
+    { id: 'C', x: 0.68, y: 0.20, r: 2.6 },
+    { id: 'D', x: 0.42, y: 0.55, r: 2.6 },
+    { id: 'E', x: 0.50, y: 0.52, r: 2.6 },
+    { id: 'F', x: 0.58, y: 0.49, r: 2.6 },
+    { id: 'G', x: 0.72, y: 0.88, r: 3.0 },
+    { id: 'H', x: 0.36, y: 0.90, r: 2.4 }
+  ];
+  var EDGES = [['D','E'],['E','F'],['D','B'],['F','C'],['B','C'],['D','H'],['F','G'],['B','A'],['A','C']];
+  var EMERGE = { D: 2000, E: 2000, F: 2000, B: 2500, C: 2500, G: 2500, H: 2500, A: 2900 };
+  var EMERGE_MS = 600;
+  var KEYS = [0, 3500, 6000, SKY.durationMs];
+  var BG_ALPHA = [1, 0.75, 0.55, 0.5];
+  var TW_AMP = [1, 1, 0.5, 0.5];
+  var GLOW_LV = [0.6, 0.6, 1, 0.85];
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ease(t) { return 1 - Math.pow(1 - t, 5); }
+  function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function keyLerp(t, values) {
+    if (t <= KEYS[0]) return values[0];
+    for (var i = 1; i < KEYS.length; i++) {
+      if (t <= KEYS[i]) {
+        var f = (t - KEYS[i - 1]) / (KEYS[i] - KEYS[i - 1]);
+        return values[i - 1] + (values[i] - values[i - 1]) * f;
+      }
+    }
+    return values[values.length - 1];
+  }
+  function prefersReduced() {
+    if (new URLSearchParams(location.search).has('reduced')) return true;
+    return matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  // ‚Äî‚Äî‚Äî‚Äî‚Äî Content injection ‚Äî‚Äî‚Äî‚Äî‚Äî
+  var appLinks = document.querySelectorAll('[data-app-link]');
+  if (ORIYN_APP_URL) {
+    appLinks.forEach(function (a) { a.href = ORIYN_APP_URL; a.classList.remove('hidden'); });
+  }
+
+  var STAGES = [
+    ['01', 'Information', 'Memories and details exist in many places.'],
+    ['02', 'Signals', 'Important pieces begin to stand out.'],
+    ['03', 'Connections', 'Related moments and facts are linked.'],
+    ['04', 'Structure', 'A meaningful pattern comes into focus.'],
+    ['05', 'Understanding', 'What was always there becomes clear.']
+  ];
+  var DOTS = [[10,18],[24,62],[30,34],[44,10],[40,50],[56,26],[62,66],[70,42],[16,48],[50,72],[72,12],[32,74]];
+  var BRIGHT = { '44,10':1, '56,26':1, '40,50':1, '16,48':1, '72,12':1 };
+  var CARD3_LINES = [[[44,10],[56,26]],[[40,50],[16,48]]];
+  var GX = function (x) { return 16 + x * 48; };
+  var GY = function (y) { return 8 + y * 64; };
+  var byId = {};
+  CONSTELLATION.forEach(function (s) { byId[s.id] = s; });
+
+  function glyphSvg(stage) {
+    var parts = ['<svg viewBox="0 0 80 80" width="80" height="80" aria-hidden="true">'];
+    var stroke = ' stroke="rgba(138,184,255,0.55)" stroke-width="1.5" stroke-linecap="round"';
+    if (stage <= 3) {
+      if (stage >= 3) CARD3_LINES.forEach(function (l) {
+        parts.push('<line x1="' + l[0][0] + '" y1="' + l[0][1] + '" x2="' + l[1][0] + '" y2="' + l[1][1] + '"' + stroke + '/>');
+      });
+      DOTS.forEach(function (d) {
+        var b = stage >= 2 && BRIGHT[d[0] + ',' + d[1]];
+        parts.push(b
+          ? '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="2.5" fill="#FFFFFF"/>'
+          : '<circle cx="' + d[0] + '" cy="' + d[1] + '" r="2" fill="#DDE9FF" opacity="0.35"/>');
+      });
+    } else {
+      var edges = stage === 4 ? EDGES.slice(0, 5) : EDGES;
+      edges.forEach(function (e) {
+        var a = byId[e[0]], b = byId[e[1]];
+        parts.push('<line x1="' + GX(a.x) + '" y1="' + GY(a.y) + '" x2="' + GX(b.x) + '" y2="' + GY(b.y) + '"' + stroke + '/>');
+      });
+      CONSTELLATION.forEach(function (s) {
+        if (stage === 5) parts.push('<circle cx="' + GX(s.x) + '" cy="' + GY(s.y) + '" r="4" fill="#FFFFFF" opacity="0.18"/>');
+        parts.push('<circle cx="' + GX(s.x) + '" cy="' + GY(s.y) + '" r="2.5" fill="#FFFFFF"/>');
+      });
+    }
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  var grid = document.getElementById('journeyGrid');
+  STAGES.forEach(function (s, i) {
+    var card = document.createElement('article');
+    card.className = 'card stagger';
+    card.style.setProperty('--i', String(i));
+    card.innerHTML = '<span class="cardNumber">' + s[0] + '</span>' + glyphSvg(i + 1) +
+      '<h3></h3><p></p>';
+    card.querySelector('h3').textContent = s[1];
+    card.querySelector('p').textContent = s[2];
+    grid.appendChild(card);
+  });
+
+  var CAPS = [
+    "Holds on to the details you'd otherwise lose.",
+    'Finds what matters, at the moment it matters.',
+    'Connects related memories, gently.',
+    "Notices meaningful patterns you'd never have time to find.",
+    'Helps you understand without overwhelming you.',
+    'Offers calm guidance from what you already know.'
+  ];
+  var capList = document.getElementById('capList');
+  CAPS.forEach(function (text) {
+    var li = document.createElement('li');
+    li.className = 'capItem';
+    li.innerHTML = '<span class="capMark"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0 L9.5 6.5 L16 8 L9.5 9.5 L8 16 L6.5 9.5 L0 8 L6.5 6.5 Z" fill="#8AB8FF"/></svg></span><span></span>';
+    li.querySelector('span:last-child').textContent = text;
+    capList.appendChild(li);
+  });
+
+  var reduced = prefersReduced();
+  if (reduced) document.documentElement.classList.add('reduced');
+
+  // ‚Äî‚Äî‚Äî‚Äî‚Äî Reveals ‚Äî‚Äî‚Äî‚Äî‚Äî
+  var revealEls = [].slice.call(document.querySelectorAll('[data-reveal], [data-reveal-group]'));
+  if (!reduced && typeof IntersectionObserver !== 'undefined') {
+    revealEls.forEach(function (el) {
+      el.classList.add('armed');
+      var io = new IntersectionObserver(function (entries) {
+        if (entries[0].isIntersecting) {
+          el.classList.remove('armed');
+          el.classList.add('in-view');
+          io.disconnect();
+        }
+      }, { threshold: 0, rootMargin: '0px 0px -20% 0px' });
+      io.observe(el);
+    });
+  }
+
+  // ‚Äî‚Äî‚Äî‚Äî‚Äî The sky (v2 engine: depth layers, spikes, warm shoulder, meteor) ‚Äî‚Äî‚Äî‚Äî‚Äî
+  var canvas = document.querySelector('.heroCanvas');
+  var hero = document.getElementById('hero');
+  var textEl = document.getElementById('heroText');
+  var label = document.getElementById('skyLabel');
+  var ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  function makeGlow(rgb) {
+    var c = document.createElement('canvas');
+    c.width = c.height = 128;
+    var x = c.getContext('2d');
+    var g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(' + rgb + ',0.95)');
+    g.addColorStop(0.2, 'rgba(' + rgb + ',0.45)');
+    g.addColorStop(0.55, 'rgba(' + rgb + ',0.12)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    return c;
+  }
+  function makeCross() {
+    var c = document.createElement('canvas');
+    c.width = c.height = 96;
+    var x = c.getContext('2d');
+    function arm(x0, y0, x1, y1) {
+      var g = x.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(0.5, 'rgba(255,255,255,0.9)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.strokeStyle = g; x.lineWidth = 1.4;
+      x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke();
+    }
+    arm(0, 48, 96, 48); arm(48, 0, 48, 96);
+    return c;
+  }
+  var glow = makeGlow('255,255,255');
+  var glowWarm = makeGlow('255,214,170');
+  var cross = makeCross();
+
+  var w = 0, h = 0, layers = [], cstars = [], starMap = {};
+  var start = null, raf = 0, running = false, revealed = false;
+  var ioVisible = true, frameToggle = false, scrollY = 0, lastScrollMs = 0, lastLabelOff = -1;
+  var mrand = mulberry32(SKY.seed + 2);
+  var meteor = null, nextMeteorAt = SKY.meteor.firstMs;
+
+  function pickTint(r) {
+    var acc = 0;
+    for (var i = 0; i < SKY.tints.length; i++) {
+      acc += SKY.tints[i][1];
+      if (r < acc) return SKY.tints[i][0];
+    }
+    return SKY.tints[0][0];
+  }
+
+  function layout() {
+    var rect = hero.getBoundingClientRect();
+    w = rect.width; h = rect.height;
+    var dpr = Math.min(window.devicePixelRatio || 1, SKY.dprCap);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    var desktop = window.innerWidth >= 1024;
+    var bh = (desktop ? 0.72 : 0.46) * h;
+    var bw = 0.75 * bh;
+    var cx = (desktop ? 0.68 : 0.5) * w;
+    var cy = (desktop ? 0.46 : 0.3) * h;
+    if (bw > 0.9 * w) { bw = 0.9 * w; bh = bw / 0.75; }
+    if (textEl) {
+      var tr = textEl.getBoundingClientRect();
+      var hr = canvas.getBoundingClientRect();
+      if (desktop) {
+        var minLeft = tr.right - hr.left + 24;
+        if (cx - bw / 2 < minLeft) {
+          var maxW = Math.max(40, (cx - minLeft) * 2);
+          if (maxW < bw) { bw = maxW; bh = bw / 0.75; }
+        }
+      } else {
+        var maxBottom = tr.top - hr.top - 24;
+        if (cy + bh / 2 > maxBottom) {
+          var maxH = Math.max(40, (maxBottom - cy) * 2);
+          if (maxH < bh) { bh = maxH; bw = bh * 0.75; }
+        }
+      }
+    }
+    var box = { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
+    var crand = mulberry32(SKY.seed + 1);
+    cstars = CONSTELLATION.map(function (s) {
+      return {
+        id: s.id, r: s.r,
+        px: box.x + s.x * box.w,
+        py: box.y + s.y * box.h,
+        amp: SKY.twinkle.ampMin + crand() * (SKY.twinkle.ampMax - SKY.twinkle.ampMin),
+        period: SKY.twinkle.periodMsMin + crand() * (SKY.twinkle.periodMsMax - SKY.twinkle.periodMsMin),
+        phase: crand() * Math.PI * 2,
+        phase2: crand() * Math.PI * 2,
+        fadeStart: crand() * 800
+      };
+    });
+    starMap = {};
+    cstars.forEach(function (s) { starMap[s.id] = s; });
+
+    var rand = mulberry32(SKY.seed);
+    var target = Math.max(SKY.stars.min, Math.min(SKY.stars.max, Math.round((w * h) / SKY.stars.pxPerStar)));
+    layers = SKY.layers.map(function (l) { return { k: l.k, buckets: {}, crossStars: [] }; });
+    var count = 0, guard = 0;
+    while (count < target && guard++ < target * 4) {
+      var x = rand() * w, y = rand() * h;
+      var inBox = x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+      if (inBox && rand() < 0.4) continue;
+      var lRoll = rand();
+      var li = lRoll < SKY.layers[0].share ? 0 : lRoll < SKY.layers[0].share + SKY.layers[1].share ? 1 : 2;
+      var L = SKY.layers[li];
+      var r = L.size[0] + rand() * (L.size[1] - L.size[0]);
+      var star = {
+        x: x, y: y, r: r,
+        base: L.alpha[0] + rand() * (L.alpha[1] - L.alpha[0]),
+        amp: SKY.twinkle.ampMin + rand() * (SKY.twinkle.ampMax - SKY.twinkle.ampMin),
+        period: SKY.twinkle.periodMsMin + rand() * (SKY.twinkle.periodMsMax - SKY.twinkle.periodMsMin),
+        phase: rand() * Math.PI * 2,
+        phase2: rand() * Math.PI * 2,
+        fadeStart: rand() * 800
+      };
+      var tint = pickTint(rand());
+      (layers[li].buckets[tint] = layers[li].buckets[tint] || []).push(star);
+      if (li === 2 && rand() < SKY.crossShare) layers[li].crossStars.push(star);
+      count++;
+    }
+  }
+
+  function twinkleOf(s, t, twMult) {
+    return s.amp * twMult * (
+      0.7 * Math.sin((Math.PI * 2 * t) / s.period + s.phase) +
+      0.3 * Math.sin((Math.PI * 5.4 * t) / s.period + s.phase2)
+    );
+  }
+
+  function scheduleMeteor(t) {
+    var goRight = mrand() < 0.7;
+    var x = (goRight ? 0.05 + mrand() * 0.35 : 0.6 + mrand() * 0.35) * w;
+    var y = (0.05 + mrand() * 0.3) * h;
+    var ang = (28 + mrand() * 18) * (Math.PI / 180);
+    var len = 220 + mrand() * 120;
+    meteor = {
+      start: Math.max(t, nextMeteorAt),
+      fx: x, fy: y,
+      vx: Math.cos(ang) * len * (goRight ? 1 : -1),
+      vy: Math.sin(ang) * len
+    };
+    nextMeteorAt = meteor.start + SKY.meteor.durMs + SKY.meteor.gapMinMs + mrand() * (SKY.meteor.gapMaxMs - SKY.meteor.gapMinMs);
+  }
+
+  function drawMeteor(t) {
+    if (reduced) return;
+    if (!meteor && t >= nextMeteorAt) scheduleMeteor(t);
+    if (!meteor) return;
+    var m = (t - meteor.start) / SKY.meteor.durMs;
+    if (m < 0) return;
+    if (m > 1) { meteor = null; return; }
+    var e = ease(m);
+    var hx = meteor.fx + meteor.vx * e;
+    var hy = meteor.fy + meteor.vy * e;
+    var mag = Math.hypot(meteor.vx, meteor.vy);
+    var tailLen = 70 * (1 - 0.4 * m);
+    var tx = hx - (meteor.vx / mag) * tailLen;
+    var ty = hy - (meteor.vy / mag) * tailLen;
+    var a = 0.8 * (m < 0.15 ? m / 0.15 : 1 - (m - 0.15) / 0.85);
+    var g = ctx.createLinearGradient(hx, hy, tx, ty);
+    g.addColorStop(0, 'rgba(255,255,255,' + a.toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(tx, ty); ctx.stroke();
+  }
+
+  function renderAtTime(t) {
+    ctx.clearRect(0, 0, w, h);
+    var bgMult = keyLerp(t, BG_ALPHA);
+    var twMult = keyLerp(t, TW_AMP);
+    var glowLv = keyLerp(t, GLOW_LV);
+    var coff = scrollY * (1 - SKY.constellationK);
+
+    for (var li = 0; li < layers.length; li++) {
+      var L = layers[li];
+      var off = scrollY * (1 - L.k);
+      for (var tint in L.buckets) {
+        ctx.fillStyle = tint;
+        var stars = L.buckets[tint];
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          var fade = ease(clamp01((t - s.fadeStart) / 600));
+          if (fade <= 0) continue;
+          var a = clamp01((s.base + twinkleOf(s, t, twMult)) * fade * bgMult);
+          if (a <= 0.01) continue;
+          var sy = (s.y + off) % h;
+          ctx.globalAlpha = a;
+          if (s.r < 1.1) ctx.fillRect(s.x - s.r, sy - s.r, s.r * 2, s.r * 2);
+          else { ctx.beginPath(); ctx.arc(s.x, sy, s.r, 0, Math.PI * 2); ctx.fill(); }
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.globalCompositeOperation = 'lighter';
+    var NL = layers[2];
+    if (NL) {
+      var noff = scrollY * (1 - NL.k);
+      for (var ci = 0; ci < NL.crossStars.length; ci++) {
+        var cs = NL.crossStars[ci];
+        var cfade = ease(clamp01((t - cs.fadeStart) / 600));
+        if (cfade <= 0) continue;
+        var ca = clamp01((cs.base + twinkleOf(cs, t, twMult)) * cfade * bgMult) * 0.55;
+        if (ca <= 0.02) continue;
+        var cd = cs.r * 10;
+        var csy = (cs.y + noff) % h;
+        ctx.globalAlpha = ca;
+        ctx.drawImage(cross, cs.x - cd / 2, csy - cd / 2, cd, cd);
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+
+    drawMeteor(t);
+
+    var lineAlpha = t <= SKY.stages.structure ? 0.55
+      : t >= SKY.stages.understanding ? 0.7
+      : 0.55 + 0.15 * ease((t - SKY.stages.structure) / (SKY.stages.understanding - SKY.stages.structure));
+    ctx.strokeStyle = '#8AB8FF';
+    ctx.lineWidth = 1;
+    ctx.lineCap = 'round';
+    for (var ei = 0; ei < EDGES.length; ei++) {
+      var startMs = SKY.stages.connections + ei * SKY.edgeDraw.staggerMs;
+      var p = ease(clamp01((t - startMs) / SKY.edgeDraw.durationMs));
+      if (p <= 0) continue;
+      var ea = starMap[EDGES[ei][0]], eb = starMap[EDGES[ei][1]];
+      var ay = ea.py + coff, by = eb.py + coff;
+      var ex = ea.px + (eb.px - ea.px) * p;
+      var ey = ay + (by - ay) * p;
+      ctx.globalAlpha = lineAlpha;
+      ctx.beginPath(); ctx.moveTo(ea.px, ay); ctx.lineTo(ex, ey); ctx.stroke();
+      if (SKY.edgeDraw.sparkTip && p < 1) {
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = SKY.colors.core;
+        ctx.beginPath(); ctx.arc(ex, ey, 1.5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.globalCompositeOperation = 'lighter';
+    for (var gi = 0; gi < cstars.length; gi++) {
+      var gs = cstars[gi];
+      var gp = ease(clamp01((t - EMERGE[gs.id]) / EMERGE_MS));
+      if (gp <= 0) continue;
+      var gy = gs.py + coff;
+      var gd = 10 * gs.r;
+      ctx.globalAlpha = gp * glowLv;
+      ctx.drawImage(gs.id === 'B' ? glowWarm : glow, gs.px - gd / 2, gy - gd / 2, gd, gd);
+      var xd = 14 * gs.r;
+      ctx.globalAlpha = gp * glowLv * 0.5;
+      ctx.drawImage(cross, gs.px - xd / 2, gy - xd / 2, xd, xd);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+
+    for (var ri = 0; ri < cstars.length; ri++) {
+      var rs = cstars[ri];
+      var q = (t - (EMERGE[rs.id] + EMERGE_MS)) / 700;
+      if (q <= 0 || q >= 1) continue;
+      ctx.globalAlpha = 0.45 * (1 - q);
+      ctx.strokeStyle = SKY.colors.core;
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(rs.px, rs.py + coff, 4 + 16 * q, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (var ki = 0; ki < cstars.length; ki++) {
+      var ks = cstars[ki];
+      var kp = ease(clamp01((t - EMERGE[ks.id]) / EMERGE_MS));
+      var kfade = ease(clamp01((t - ks.fadeStart) / 600));
+      var kr = 1.0 + (ks.r - 1.0) * kp;
+      var bgLike = 0.5 * bgMult + twinkleOf(ks, t, twMult);
+      var ka = clamp01((bgLike * (1 - kp) + kp) * kfade);
+      if (ka <= 0.01) continue;
+      ctx.globalAlpha = ka;
+      ctx.fillStyle = kp > 0 ? SKY.colors.core : SKY.colors.star;
+      ctx.beginPath(); ctx.arc(ks.px, ks.py + coff, kr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    var lo = Math.round(coff);
+    if (label && lo !== lastLabelOff) {
+      lastLabelOff = lo;
+      label.style.transform = 'translateX(-50%) translateY(' + lo + 'px)';
+    }
+  }
+
+  function currentT() {
+    return start == null ? 0 : performance.now() - start;
+  }
+
+  function frame(now) {
+    raf = requestAnimationFrame(frame);
+    if (start == null) start = now;
+    var t = now - start;
+    if (t >= SKY.stages.understanding && !revealed) {
+      revealed = true;
+      label.classList.add('visible');
+    }
+    if (t > SKY.durationMs && now - lastScrollMs > 300 && !meteor) {
+      frameToggle = !frameToggle;
+      if (frameToggle) return;
+    }
+    renderAtTime(t);
+  }
+
+  // Rendering pauses while hidden, but the timeline keeps wall-clock time ‚Äî
+  // like the real sky, it doesn't wait. Glance away mid-reveal and come back
+  // late, and the constellation is simply there, resolved.
+  function pause() {
+    if (running) { cancelAnimationFrame(raf); running = false; }
+  }
+  function resume() {
+    if (running || reduced) return;
+    if (!ioVisible || document.hidden) return;
+    running = true;
+    raf = requestAnimationFrame(frame);
+  }
+
+  layout();
+
+  new IntersectionObserver(function (entries) {
+    ioVisible = entries[0].isIntersecting;
+    if (ioVisible) resume(); else pause();
+  }, { threshold: 0 }).observe(canvas);
+
+  var ro = new ResizeObserver(function () {
+    layout();
+    if (!running) renderAtTime(reduced ? SKY.durationMs : currentT());
+  });
+  ro.observe(hero);
+  if (textEl) ro.observe(textEl);
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) pause(); else resume();
+  });
+  window.addEventListener('scroll', function () {
+    scrollY = window.scrollY;
+    lastScrollMs = performance.now();
+    if (reduced) renderAtTime(SKY.durationMs);
+  }, { passive: true });
+  scrollY = window.scrollY;
+
+  if (reduced) {
+    renderAtTime(SKY.durationMs);
+    revealed = true;
+    label.classList.add('visible');
+  } else {
+    running = true;
+    raf = requestAnimationFrame(frame);
+  }
+})();
+</script>
+</body>
+</html>
